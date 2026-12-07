@@ -139,272 +139,322 @@ def _paint_stroke(
     canvas[by0:by1, bx0:bx1] = canvas[by0:by1, bx0:bx1] * (1.0 - alpha) + col * alpha
 
 
-def _detect_action(text: str, idx: int) -> str:
-    t = text.lower()
-    if any(k in t for k in ("run", "running", "sprint", "flee", "chase", "dash", "hurry")):
-        return "running"
-    if any(k in t for k in ("walk", "walking", "pace", "pacing", "stroll", "march", "step", "hallway", "stairs")):
-        return "walking"
-    if any(k in t for k in ("jump", "leap", "hop", "bounce", "fall", "drop", "startle", "shock")):
-        return "jumping"
-    if any(k in t for k in ("type", "typing", "scroll", "scrolling", "swipe", "tap", "text", "phone", "laptop", "screen")):
-        return "typing_scrolling"
-    if any(k in t for k in ("grip", "grab", "hold", "pull", "push", "reach", "knock", "open", "door", "sink")):
-        return "reaching_gripping"
-    if any(k in t for k in ("point", "wave", "shout", "call", "react", "look", "stare", "watch", "turn", "spin", "glance")):
-        return "gesturing_looking"
-    fallback_actions = ["walking", "typing_scrolling", "gesturing_looking", "reaching_gripping", "running"]
-    return fallback_actions[idx % len(fallback_actions)]
-
-
-def _draw_dynamic_backdrop(
+def _draw_clock(
     canvas: np.ndarray,
+    cx: float,
+    cy: float,
+    radius: float,
     t_norm: float,
-    action: str,
-    idx: int,
-    xx: np.ndarray,
-    yy: np.ndarray,
+    rim_col: tuple[float, float, float] = (238.0, 88.0, 72.0),
+    hand_col: tuple[float, float, float] = (24.0, 20.0, 24.0),
 ) -> None:
-    h, w, _ = canvas.shape
-    ink = (22.0, 18.0, 24.0)
-    floor_y = h * 0.78
+    ink = (20.0, 16.0, 22.0)
+    _paint_disc(canvas, cx, cy, radius + 6.0, ink)
+    _paint_disc(canvas, cx, cy, radius, rim_col)
+    _paint_disc(canvas, cx, cy, radius * 0.80, (250.0, 248.0, 244.0))
 
-    if action in ("running", "walking", "jumping"):
-        speed = 240.0 if action == "running" else (120.0 if action == "walking" else 80.0)
-        scroll = (t_norm * speed) % 240.0
-        _fill_rect(canvas, 0.0, 0.0, float(w), floor_y, (236.0, 174.0, 134.0))
-        _fill_rect(canvas, 0.0, 0.0, float(w) * 0.24, floor_y, (206.0, 142.0, 108.0))
-        _fill_rect(canvas, 0.0, floor_y, float(w), float(h), (138.0, 92.0, 78.0))
-        _paint_stroke(canvas, (0.0, floor_y), (float(w), floor_y), 5.0, ink)
+    for hr in range(12):
+        ang = math.radians(hr * 30.0 - 90.0)
+        p_in = (cx + radius * 0.62 * math.cos(ang), cy + radius * 0.62 * math.sin(ang))
+        p_out = (cx + radius * 0.75 * math.cos(ang), cy + radius * 0.75 * math.sin(ang))
+        _paint_stroke(canvas, p_in, p_out, 4.0 if hr % 3 == 0 else 2.5, ink)
 
-        for panel_i in range(-1, 3):
-            px = (panel_i * 420.0 - scroll) % (float(w) + 420.0) - 180.0
-            _fill_rect(canvas, px, h * 0.22, px + 150.0, floor_y - 10.0, (166.0, 104.0, 68.0))
-            _fill_rect(canvas, px + 24.0, h * 0.25, px + 126.0, floor_y - 24.0, (255.0, 152.0, 42.0))
-            _paint_stroke(canvas, (px, h * 0.22), (px + 150.0, h * 0.22), 4.0, ink)
-            _paint_stroke(canvas, (px, h * 0.22), (px, floor_y - 10.0), 4.0, ink)
-            _paint_stroke(canvas, (px + 150.0, h * 0.22), (px + 150.0, floor_y - 10.0), 4.0, ink)
+    sec_ticks = math.floor(t_norm * 12.0)
+    sec_ang = math.radians(sec_ticks * 30.0 - 90.0)
+    min_ang = math.radians(-60.0 + t_norm * 18.0)
 
-        for plank_i in range(8):
-            py = floor_y + 24.0 + plank_i * 44.0
-            if py < h:
-                _paint_stroke(canvas, (0.0, py), (float(w), py), 3.0, (98.0, 62.0, 52.0))
-    else:
-        _fill_rect(canvas, 0.0, 0.0, float(w), floor_y, (232.0, 176.0, 140.0))
-        _fill_rect(canvas, 0.0, 0.0, float(w) * 0.26, floor_y, (204.0, 144.0, 112.0))
-        _fill_rect(canvas, 0.0, floor_y, float(w), float(h), (146.0, 96.0, 78.0))
-        _paint_stroke(canvas, (0.0, floor_y), (float(w), floor_y), 5.0, ink)
-
-        beam_shift = math.sin(t_norm * math.pi * 2.0 + idx) * 28.0
-        _fill_rect(canvas, w * 0.42, h * 0.20, w * 0.90, floor_y, (164.0, 108.0, 72.0))
-        _fill_rect(canvas, w * 0.58 + beam_shift * 0.3, h * 0.23, w * 0.87, floor_y, (255.0, 146.0, 36.0))
-
-        _fill_rect(canvas, w * 0.05, h * 0.20, w * 0.17, h * 0.33, (240.0, 194.0, 156.0))
-        _paint_disc(canvas, w * 0.11, h * 0.26, 28.0, (214.0, 114.0, 66.0))
-        _fill_rect(canvas, 0.0, h * 0.54, w * 0.24, floor_y, (132.0, 88.0, 64.0))
-        for lx_off, ly_off in [(-20.0, -34.0), (0.0, -46.0), (20.0, -32.0)]:
-            _paint_stroke(canvas, (w * 0.13, h * 0.46), (w * 0.13 + lx_off, h * 0.46 + ly_off), 8.0, (82.0, 132.0, 74.0))
-        _fill_rect(canvas, w * 0.10, h * 0.46, w * 0.16, h * 0.54, (196.0, 136.0, 96.0))
-
-        _fill_rect(canvas, w * 0.08, h * 0.58, w * 0.90, floor_y + 16.0, (112.0, 116.0, 124.0))
-        _fill_rect(canvas, w * 0.03, h * 0.63, w * 0.18, floor_y + 22.0, (92.0, 96.0, 104.0))
-        _fill_rect(canvas, w * 0.78, h * 0.63, w * 0.95, floor_y + 22.0, (92.0, 96.0, 104.0))
-
-    line_col = (255.0, 228.0, 140.0) if action in ("running", "jumping") else (120.0, 225.0, 255.0)
-    for m_i in range(5):
-        my = h * (0.24 + m_i * 0.11)
-        mx_start = float(w) * (0.12 + 0.06 * m_i) - t_norm * (260.0 if action == "running" else 110.0)
-        mx_end = mx_start + 95.0
-        _paint_stroke(canvas, (mx_start, my), (mx_end, my), 4.0, line_col, 0.55)
-
-    ny = yy / float(h)
-    nx = xx / float(w)
-    vig = np.clip(1.0 - 0.16 * (((nx - 0.5) / 0.56) ** 2 + ((ny - 0.48) / 0.56) ** 2), 0.75, 1.0)
-    canvas *= vig[..., None]
+    _paint_stroke(
+        canvas,
+        (cx, cy),
+        (cx + radius * 0.52 * math.cos(min_ang), cy + radius * 0.52 * math.sin(min_ang)),
+        6.5,
+        hand_col,
+    )
+    _paint_stroke(
+        canvas,
+        (cx, cy),
+        (cx + radius * 0.70 * math.cos(sec_ang), cy + radius * 0.70 * math.sin(sec_ang)),
+        3.5,
+        (235.0, 56.0, 56.0),
+    )
+    _paint_disc(canvas, cx, cy, 7.0, ink)
 
 
-def _draw_active_character(
+def _draw_roundhead_figure(
     canvas: np.ndarray,
-    cx_base: float,
+    cx: float,
     ground_y: float,
     scale: float,
     t_norm: float,
-    action: str,
-    hoodie_col: tuple[float, float, float],
-    accent_col: tuple[float, float, float],
-) -> None:
-    ink = (22.0, 18.0, 22.0)
+    facing: float = 1.0,
+    pose: str = "walk",
+    hoodie_col: tuple[float, float, float] = (128.0, 132.0, 116.0),
+    accent_col: tuple[float, float, float] = (242.0, 184.0, 74.0),
+    holding_mug: bool = False,
+    mug_drop_t: float = 0.0,
+) -> tuple[float, float]:
+    ink = (22.0, 18.0, 24.0)
     head_white = (250.0, 251.0, 254.0)
-    pants_dark = (30.0, 32.0, 38.0)
+    pants_dark = (32.0, 34.0, 42.0)
 
-    if action == "running":
-        cx = cx_base + math.sin(t_norm * math.pi * 2.0) * 180.0
-        facing = 1.0 if math.cos(t_norm * math.pi * 2.0) >= 0.0 else -1.0
-        phase = t_norm * math.pi * 10.0
-        bounce = abs(math.sin(phase)) * 34.0 * scale
-        lean = 18.0 * scale * facing
-    elif action == "walking":
-        cx = cx_base + math.sin(t_norm * math.pi * 2.0) * 140.0
-        facing = 1.0 if math.cos(t_norm * math.pi * 2.0) >= 0.0 else -1.0
-        phase = t_norm * math.pi * 6.0
-        bounce = abs(math.sin(phase)) * 18.0 * scale
-        lean = 8.0 * scale * facing
-    elif action == "jumping":
-        cx = cx_base + math.sin(t_norm * math.pi * 2.0) * 65.0
-        facing = 1.0
-        phase = t_norm * math.pi * 4.0
-        bounce = max(0.0, math.sin(phase)) * 78.0 * scale
-        lean = math.cos(phase) * 10.0 * scale
-    elif action == "typing_scrolling":
-        cx = cx_base + math.sin(t_norm * math.pi * 4.0) * 14.0
-        facing = 1.0
-        phase = t_norm * math.pi * 12.0
-        bounce = abs(math.sin(phase * 0.5)) * 7.0 * scale
-        lean = 10.0 * scale
-    elif action == "reaching_gripping":
-        cx = cx_base + math.sin(t_norm * math.pi * 2.0) * 75.0
-        facing = 1.0
-        phase = t_norm * math.pi * 4.0
-        bounce = abs(math.sin(phase)) * 12.0 * scale
-        lean = 14.0 * scale
-    else:
-        cx = cx_base + math.sin(t_norm * math.pi * 2.0) * 45.0
-        facing = 1.0 if math.sin(t_norm * math.pi * 2.0) >= 0.0 else -1.0
-        phase = t_norm * math.pi * 6.0
-        bounce = abs(math.sin(phase)) * 11.0 * scale
-        lean = math.sin(phase) * 9.0 * scale
-
-    hip_y = ground_y - 140.0 * scale - bounce
-    shoulder_y = ground_y - 250.0 * scale - bounce + lean * 0.25
-    head_r = 68.0 * scale
+    cycle = t_norm * math.pi * 6.0
+    bounce = abs(math.sin(cycle)) * (22.0 if pose == "walk" else 8.0) * scale
+    hip_y = ground_y - 135.0 * scale - bounce * 0.5
+    shoulder_y = ground_y - 245.0 * scale - bounce
+    head_r = 66.0 * scale
     head_y = shoulder_y - head_r - 8.0 * scale
 
-    if action in ("running", "walking"):
-        stride_x = (56.0 if action == "running" else 36.0) * scale * math.sin(phase)
-        stride_y = (34.0 if action == "running" else 18.0) * scale * max(0.0, -math.cos(phase))
-        foot_f = (cx + stride_x * facing, ground_y - bounce * 0.35 - stride_y)
-        foot_b = (cx - stride_x * facing, ground_y - bounce * 0.35 - max(0.0, math.cos(phase)) * 20.0 * scale)
-    elif action == "jumping":
-        tuck = max(0.0, math.sin(phase)) * 28.0 * scale
-        foot_f = (cx + 22.0 * scale, ground_y - bounce - tuck)
-        foot_b = (cx - 22.0 * scale, ground_y - bounce - tuck * 0.8)
+    if pose == "walk":
+        stride = math.sin(cycle) * 38.0 * scale
+        lift_f = max(0.0, -math.cos(cycle)) * 18.0 * scale
+        lift_b = max(0.0, math.cos(cycle)) * 18.0 * scale
+        foot_f = (cx + stride * facing, ground_y - lift_f)
+        foot_b = (cx - stride * facing, ground_y - lift_b)
     else:
-        step_shift = math.sin(phase * 0.5) * 24.0 * scale
-        foot_f = (cx + 26.0 * scale + step_shift, ground_y - bounce * 0.25)
-        foot_b = (cx - 24.0 * scale - step_shift, ground_y - bounce * 0.25)
+        foot_f = (cx + 24.0 * scale, ground_y)
+        foot_b = (cx - 24.0 * scale, ground_y)
 
-    for foot, p_col in [(foot_b, pants_dark), (foot_f, pants_dark)]:
-        _paint_stroke(canvas, (cx, hip_y), foot, 34.0 * scale, ink)
-        _paint_stroke(canvas, (cx, hip_y), foot, 24.0 * scale, p_col)
-        _paint_oval(canvas, foot[0] + 10.0 * scale * facing, foot[1] - 4.0 * scale, 24.0 * scale, 11.0 * scale, head_white)
+    for foot in (foot_b, foot_f):
+        _paint_stroke(canvas, (cx, hip_y), foot, 32.0 * scale, ink)
+        _paint_stroke(canvas, (cx, hip_y), foot, 22.0 * scale, pants_dark)
+        _paint_oval(canvas, foot[0] + 10.0 * scale * facing, foot[1] - 4.0 * scale, 22.0 * scale, 10.0 * scale, head_white)
 
-    torso_cx = cx + lean * 0.4
-    _paint_oval(canvas, torso_cx, (shoulder_y + hip_y) * 0.5 + 6.0 * scale, 66.0 * scale, 78.0 * scale, ink)
-    _paint_oval(canvas, torso_cx, (shoulder_y + hip_y) * 0.5 + 6.0 * scale, 58.0 * scale, 70.0 * scale, hoodie_col)
-    _paint_oval(canvas, torso_cx, shoulder_y + 2.0 * scale, 52.0 * scale, 24.0 * scale, accent_col)
+    _paint_oval(canvas, cx, (shoulder_y + hip_y) * 0.5 + 6.0 * scale, 64.0 * scale, 74.0 * scale, ink)
+    _paint_oval(canvas, cx, (shoulder_y + hip_y) * 0.5 + 6.0 * scale, 56.0 * scale, 66.0 * scale, hoodie_col)
+    _paint_oval(canvas, cx, shoulder_y + 2.0 * scale, 50.0 * scale, 22.0 * scale, accent_col)
 
-    if action == "typing_scrolling":
-        hand_l = (torso_cx - 28.0 * scale + math.sin(phase) * 14.0 * scale, shoulder_y + 62.0 * scale + math.cos(phase) * 8.0 * scale)
-        hand_r = (torso_cx + 24.0 * scale + math.cos(phase) * 16.0 * scale, shoulder_y + 58.0 * scale + math.sin(phase) * 9.0 * scale)
-        _fill_rect(canvas, torso_cx - 46.0 * scale, shoulder_y + 42.0 * scale, torso_cx + 36.0 * scale, shoulder_y + 84.0 * scale, (60.0, 66.0, 82.0))
-    elif action == "reaching_gripping":
-        reach_ext = (0.5 + 0.5 * math.sin(phase)) * 68.0 * scale
-        hand_l = (torso_cx - 22.0 * scale, shoulder_y + 48.0 * scale)
-        hand_r = (torso_cx + 42.0 * scale + reach_ext, shoulder_y + 18.0 * scale - reach_ext * 0.25)
-    elif action == "gesturing_looking":
-        wave_y = math.sin(phase) * 34.0 * scale
-        hand_l = (torso_cx - 44.0 * scale, shoulder_y + 56.0 * scale)
-        hand_r = (torso_cx + 54.0 * scale * facing, shoulder_y + 12.0 * scale + wave_y)
+    if pose == "apologize":
+        bow = (0.5 + 0.5 * math.sin(t_norm * math.pi * 4.0)) * 16.0 * scale
+        head_y += bow
+        hand_pos = (cx + 34.0 * scale * facing, shoulder_y + 38.0 * scale)
+    elif pose == "stare":
+        hand_pos = (cx + 28.0 * scale * facing, hip_y + 8.0 * scale)
     else:
-        arm_swing = math.cos(phase) * 48.0 * scale
-        hand_l = (torso_cx - arm_swing * facing, shoulder_y + 64.0 * scale)
-        hand_r = (torso_cx + arm_swing * facing, shoulder_y + 58.0 * scale)
+        swing = math.cos(cycle) * 32.0 * scale
+        hand_pos = (cx + swing * facing + 22.0 * scale * facing, shoulder_y + 52.0 * scale)
 
-    for hand in (hand_l, hand_r):
-        _paint_stroke(canvas, (torso_cx, shoulder_y + 16.0 * scale), hand, 24.0 * scale, ink)
-        _paint_stroke(canvas, (torso_cx, shoulder_y + 16.0 * scale), hand, 16.0 * scale, hoodie_col)
-        _paint_disc(canvas, hand[0], hand[1], 13.0 * scale, head_white)
+    _paint_stroke(canvas, (cx, shoulder_y + 16.0 * scale), hand_pos, 22.0 * scale, ink)
+    _paint_stroke(canvas, (cx, shoulder_y + 16.0 * scale), hand_pos, 14.0 * scale, hoodie_col)
+    _paint_disc(canvas, hand_pos[0], hand_pos[1], 12.0 * scale, head_white)
 
-    head_cx = torso_cx + lean * 0.35
-    _paint_disc(canvas, head_cx, head_y, head_r + 5.0 * scale, ink)
-    _paint_disc(canvas, head_cx, head_y, head_r, head_white)
+    if holding_mug:
+        drop_prog = max(0.0, min(1.0, mug_drop_t))
+        mug_x = hand_pos[0] + 12.0 * scale * facing + drop_prog * 22.0 * scale * facing
+        mug_y = hand_pos[1] + drop_prog * max(0.0, (ground_y - 24.0 - hand_pos[1]))
+        _fill_rect(canvas, mug_x - 12.0 * scale, mug_y - 16.0 * scale, mug_x + 12.0 * scale, mug_y + 14.0 * scale, (245.0, 242.0, 236.0))
+        _paint_stroke(canvas, (mug_x - 12.0 * scale, mug_y - 16.0 * scale), (mug_x + 12.0 * scale, mug_y - 16.0 * scale), 3.0 * scale, (92.0, 52.0, 28.0))
+        if drop_prog > 0.78:
+            splash_r = (drop_prog - 0.78) * 140.0 * scale
+            _paint_oval(canvas, mug_x, ground_y - 4.0, splash_r, 10.0 * scale, (88.0, 48.0, 24.0), 0.85)
 
-    eye_shift_x = math.sin(t_norm * math.pi * 4.0) * 10.0 * scale
+    _paint_disc(canvas, cx, head_y, head_r + 5.0 * scale, ink)
+    _paint_disc(canvas, cx, head_y, head_r, head_white)
+
     eye_y = head_y - 4.0 * scale
     for side in (-1.0, 1.0):
-        ex = head_cx + side * 22.0 * scale + eye_shift_x
-        _paint_oval(canvas, ex, eye_y, 7.5 * scale, 11.5 * scale, ink)
-        brow_angle = 8.0 * scale if action in ("running", "jumping", "reaching_gripping") else -4.0 * scale
+        ex = cx + side * 20.0 * scale + 6.0 * scale * facing
+        _paint_oval(canvas, ex, eye_y, 7.0 * scale, 10.5 * scale, ink)
+        brow_tilt = 8.0 * scale if pose == "apologize" else (-5.0 * scale if pose == "stare" else 0.0)
         _paint_stroke(
             canvas,
-            (ex - 11.0 * scale, eye_y - 20.0 * scale),
-            (ex + 11.0 * scale, eye_y - 20.0 * scale + brow_angle * side),
-            4.0 * scale,
+            (ex - 10.0 * scale, eye_y - 19.0 * scale),
+            (ex + 10.0 * scale, eye_y - 19.0 * scale + brow_tilt * side),
+            3.5 * scale,
             ink,
         )
 
-    mouth_open = abs(math.sin(phase)) * 10.0 * scale if action in ("running", "jumping", "gesturing_looking") else 3.0 * scale
-    _paint_oval(canvas, head_cx + eye_shift_x * 0.5, head_y + 28.0 * scale, 14.0 * scale, max(2.5 * scale, mouth_open), ink)
+    return hand_pos
 
 
-def _render_active_frame(
-    idx: int,
+def _draw_neighbor_figure(
+    canvas: np.ndarray,
+    cx: float,
+    ground_y: float,
+    scale: float,
     t_norm: float,
-    combined_text: str,
+) -> None:
+    ink = (22.0, 18.0, 24.0)
+    skin = (242.0, 196.0, 172.0)
+    coat = (86.0, 118.0, 74.0)
+    hair = (64.0, 56.0, 62.0)
+
+    bob = math.sin(t_norm * math.pi * 4.0) * 4.0 * scale
+    hip_y = ground_y - 125.0 * scale
+    shoulder_y = ground_y - 220.0 * scale - bob
+    head_y = shoulder_y - 48.0 * scale
+
+    _paint_stroke(canvas, (cx - 14.0 * scale, hip_y), (cx - 16.0 * scale, ground_y), 18.0 * scale, (36.0, 40.0, 48.0))
+    _paint_stroke(canvas, (cx + 14.0 * scale, hip_y), (cx + 16.0 * scale, ground_y), 18.0 * scale, (36.0, 40.0, 48.0))
+    _paint_oval(canvas, cx, (shoulder_y + hip_y) * 0.5, 42.0 * scale, 56.0 * scale, coat)
+
+    _paint_disc(canvas, cx, head_y, 40.0 * scale + 4.0 * scale, ink)
+    _paint_disc(canvas, cx, head_y, 40.0 * scale, skin)
+    _paint_oval(canvas, cx, head_y - 14.0 * scale, 44.0 * scale, 28.0 * scale, hair)
+    for side in (-1.0, 1.0):
+        _paint_oval(canvas, cx + side * 13.0 * scale, head_y + 2.0 * scale, 5.0 * scale, 7.5 * scale, ink)
+
+
+def _select_beat_renderer(beat_idx: int, text: str) -> str:
+    t = text.lower()
+    if any(k in t for k in ("mug", "coffee", "drop", "spill", "cup")):
+        return "mug_drop"
+    if any(k in t for k in ("neighbor", "across", "street", "window", "stare")):
+        return "neighbor_stare"
+    if any(k in t for k in ("apolog", "sorry", "goodbye", "forgive", "plead", "talk")):
+        return "apologize"
+    if any(k in t for k in ("kitchen", "clock", "minute", "second", "countdown", "time", "home", "house")):
+        return "kitchen_clock"
+    return "focused_beat"
+
+
+def _render_beat_frame(
+    beat_idx: int,
+    t_norm: float,
+    text: str,
     xx: np.ndarray,
     yy: np.ndarray,
 ) -> np.ndarray:
     h, w = yy.shape
     canvas = np.zeros((h, w, 3), dtype=np.float32)
+    ink = (22.0, 18.0, 24.0)
+    floor_y = h * 0.78
 
-    action = _detect_action(combined_text, idx)
-    hoodie_palette = [
-        (78.0, 168.0, 138.0),
-        (218.0, 112.0, 64.0),
-        (86.0, 134.0, 214.0),
-        (198.0, 82.0, 146.0),
-    ]
-    accent_palette = [
-        (255.0, 198.0, 56.0),
-        (64.0, 224.0, 236.0),
-        (255.0, 110.0, 148.0),
-        (132.0, 232.0, 96.0),
-    ]
-    hoodie = hoodie_palette[idx % len(hoodie_palette)]
-    accent = accent_palette[idx % len(accent_palette)]
+    mode = _select_beat_renderer(beat_idx, text)
 
-    _draw_dynamic_backdrop(canvas, t_norm, action, idx, xx, yy)
-    _draw_active_character(
-        canvas,
-        cx_base=w * 0.5,
-        ground_y=h * 0.86,
-        scale=1.65,
-        t_norm=t_norm,
-        action=action,
-        hoodie_col=hoodie,
-        accent_col=accent,
-    )
+    home_walls = [
+        (232.0, 178.0, 142.0),
+        (198.0, 214.0, 186.0),
+        (224.0, 196.0, 152.0),
+        (188.0, 204.0, 224.0),
+    ]
+    wall_col = home_walls[beat_idx % len(home_walls)]
+    counter_col = (158.0, 108.0, 74.0) if beat_idx % 2 == 0 else (92.0, 118.0, 128.0)
+
+    _fill_rect(canvas, 0.0, 0.0, float(w), floor_y, wall_col)
+    _fill_rect(canvas, 0.0, floor_y, float(w), float(h), (144.0, 96.0, 78.0))
+    _paint_stroke(canvas, (0.0, floor_y), (float(w), floor_y), 5.0, ink)
+
+    if mode == "kitchen_clock":
+        _fill_rect(canvas, 0.0, h * 0.62, float(w), floor_y, counter_col)
+        _paint_stroke(canvas, (0.0, h * 0.62), (float(w), h * 0.62), 5.0, ink)
+        _draw_clock(canvas, cx=w * 0.5, cy=h * 0.28, radius=135.0, t_norm=t_norm)
+        _draw_roundhead_figure(
+            canvas,
+            cx=w * 0.42 + math.sin(t_norm * math.pi * 2.0) * 65.0,
+            ground_y=h * 0.87,
+            scale=1.55,
+            t_norm=t_norm,
+            facing=1.0,
+            pose="walk",
+            hoodie_col=(128.0, 132.0, 116.0),
+            accent_col=(242.0, 184.0, 74.0),
+        )
+    elif mode == "neighbor_stare":
+        _fill_rect(canvas, w * 0.14, h * 0.18, w * 0.86, h * 0.64, (54.0, 68.0, 96.0))
+        _fill_rect(canvas, w * 0.54, h * 0.22, w * 0.82, h * 0.58, (242.0, 192.0, 134.0))
+        _draw_clock(canvas, cx=w * 0.68, cy=h * 0.32, radius=64.0, t_norm=t_norm)
+        _draw_neighbor_figure(canvas, cx=w * 0.68, ground_y=h * 0.58, scale=1.05, t_norm=t_norm)
+        _paint_stroke(canvas, (w * 0.50, h * 0.18), (w * 0.50, h * 0.64), 8.0, ink)
+        _paint_stroke(canvas, (w * 0.14, h * 0.40), (w * 0.86, h * 0.40), 8.0, ink)
+        _draw_roundhead_figure(
+            canvas,
+            cx=w * 0.30,
+            ground_y=h * 0.88,
+            scale=1.55,
+            t_norm=t_norm,
+            facing=1.0,
+            pose="stare",
+            hoodie_col=(96.0, 104.0, 118.0),
+            accent_col=(72.0, 210.0, 226.0),
+        )
+    elif mode == "apologize":
+        _draw_clock(canvas, cx=w * 0.5, cy=h * 0.22, radius=82.0, t_norm=t_norm)
+        _draw_roundhead_figure(
+            canvas,
+            cx=w * 0.34,
+            ground_y=h * 0.88,
+            scale=1.55,
+            t_norm=t_norm,
+            facing=1.0,
+            pose="apologize",
+            hoodie_col=(128.0, 132.0, 116.0),
+            accent_col=(242.0, 184.0, 74.0),
+        )
+        _draw_neighbor_figure(canvas, cx=w * 0.68, ground_y=h * 0.88, scale=1.55, t_norm=t_norm)
+    elif mode == "mug_drop":
+        _fill_rect(canvas, 0.0, h * 0.64, float(w), floor_y, counter_col)
+        _paint_stroke(canvas, (0.0, h * 0.64), (float(w), h * 0.64), 5.0, ink)
+        _draw_clock(canvas, cx=w * 0.76, cy=h * 0.24, radius=84.0, t_norm=t_norm)
+        _draw_roundhead_figure(
+            canvas,
+            cx=w * 0.44,
+            ground_y=h * 0.88,
+            scale=1.60,
+            t_norm=t_norm,
+            facing=1.0,
+            pose="stare",
+            hoodie_col=(128.0, 132.0, 116.0),
+            accent_col=(236.0, 118.0, 66.0),
+            holding_mug=True,
+            mug_drop_t=t_norm,
+        )
+    else:
+        # Purposeful, anchored action beat for lines without a clock/mug/neighbor/apology keyword
+        _fill_rect(canvas, w * 0.14, h * 0.22, w * 0.86, h * 0.62, (245.0, 214.0, 168.0))
+        _paint_stroke(canvas, (w * 0.14, h * 0.22), (w * 0.86, h * 0.22), 5.0, ink)
+        _paint_stroke(canvas, (w * 0.14, h * 0.62), (w * 0.86, h * 0.62), 5.0, ink)
+        _draw_roundhead_figure(
+            canvas,
+            cx=w * 0.50,
+            ground_y=h * 0.88,
+            scale=1.60,
+            t_norm=t_norm,
+            facing=1.0,
+            pose="stare",
+            hoodie_col=(128.0, 132.0, 116.0),
+            accent_col=(242.0, 184.0, 74.0),
+        )
+
+    ny = yy / float(h)
+    nx = xx / float(w)
+    vig = np.clip(1.0 - 0.14 * (((nx - 0.5) / 0.58) ** 2 + ((ny - 0.48) / 0.58) ** 2), 0.78, 1.0)
+    canvas *= vig[..., None]
 
     shaded = _cel_shade(canvas, levels=5)
     inked = _apply_comic_ink(shaded)
     return np.clip(inked, 0.0, 255.0).astype(np.uint8)
 
 
-def generate_scene_images(scenes: list[dict], out_dir: Path) -> list[Path]:
+def generate_scene_images(scenes: list[dict], out_dir: Path, words: list[dict] | None = None) -> list[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
     clip_paths: list[Path] = []
     width, height = 1080, 1920
     fps = 15
-    num_frames = 30
+
+    beats: list[tuple[str, float]] = []
+    if words:
+        chunk_size = 4
+        for start_i in range(0, len(words), chunk_size):
+            chunk = words[start_i : start_i + chunk_size]
+            phrase = " ".join(str(w.get("word", "")).strip() for w in chunk if str(w.get("word", "")).strip())
+            t0 = float(chunk[0].get("start", 0.0))
+            t1 = float(chunk[-1].get("end", t0 + 1.2))
+            dur = max(0.8, min(3.5, t1 - t0 + 0.25))
+            beats.append((phrase, dur))
+
+    if not beats:
+        for idx, scene in enumerate(scenes):
+            sp = scene.get("screenplay") if isinstance(scene.get("screenplay"), dict) else {}
+            txt = f"{sp.get('slugline', '')} {scene.get('visual_prompt', '')} {scene.get('quote_excerpt', '')}".strip()
+            beats.append((txt or f"scene {idx}", 2.2))
 
     yy, xx = np.mgrid[0:height, 0:width].astype(np.float32)
 
-    for idx, scene in enumerate(scenes):
-        sp = scene.get("screenplay") if isinstance(scene.get("screenplay"), dict) else {}
-        combined_text = f"{sp.get('slugline', '')} {scene.get('visual_prompt', '')} {scene.get('quote_excerpt', '')}".lower()
-        _ = _rng_from_seed(f"{idx}-{combined_text}")
+    for b_idx, (phrase, dur) in enumerate(beats):
+        _ = _rng_from_seed(f"{b_idx}-{phrase}")
+        num_frames = max(10, int(round(dur * fps)))
+        clip_path = out_dir / f"scene_{b_idx:02d}.mp4"
 
-        clip_path = out_dir / f"scene_{idx:02d}.mp4"
         proc = subprocess.Popen(
             [
                 "ffmpeg",
@@ -434,11 +484,11 @@ def generate_scene_images(scenes: list[dict], out_dir: Path) -> list[Path]:
 
         assert proc.stdin is not None
         for f_idx in range(num_frames):
-            t_norm = f_idx / float(num_frames)
-            frame = _render_active_frame(
-                idx=idx,
+            t_norm = f_idx / float(max(1, num_frames - 1))
+            frame = _render_beat_frame(
+                beat_idx=b_idx,
                 t_norm=t_norm,
-                combined_text=combined_text,
+                text=phrase,
                 xx=xx,
                 yy=yy,
             )
