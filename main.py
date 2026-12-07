@@ -16,9 +16,21 @@ def main() -> None:
     output_mp4 = work_dir / "tidalfolio_short.mp4"
 
     story = get_next_story(scripts_path, history_path)
+    if not story.get("scenes"):
+        raise ValueError(f"Story '{story['id']}' has no scenes to render.")
+
     words = generate_voiceover_and_words(story["narration"], audio_path)
     image_paths = generate_scene_images(story["scenes"], scenes_dir)
-    render_vertical_video(image_paths, words, audio_path, output_mp4)
+    if not image_paths:
+        raise RuntimeError(f"No scene clips were generated for story '{story['id']}'.")
+
+    render_vertical_video(
+        image_paths,
+        words,
+        audio_path,
+        output_mp4,
+        scenes=story["scenes"],
+    )
 
     tags_str = " ".join(f"#{t.lstrip('#')}" for t in story.get("hashtags", []))
     caption = f"{story['title']} {tags_str}".strip()
@@ -41,3 +53,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+    
