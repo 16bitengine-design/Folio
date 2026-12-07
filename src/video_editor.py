@@ -23,17 +23,21 @@ def render_vertical_video(
     total_duration = (words[-1]["end"] + 0.6) if words else 30.0
     num_scenes = max(1, len(image_paths))
     scene_dur = total_duration / num_scenes
+    frames_per_scene = max(1, int(scene_dur * 30))
 
     inputs = []
     filter_parts = []
 
     for i, img in enumerate(image_paths):
         inputs.extend(["-loop", "1", "-t", f"{scene_dur:.3f}", "-i", str(img)])
-        zoom_expr = f"1+0.06*(on/({scene_dur}*30))"
+        zoom_expr = f"1+0.08*(on/{frames_per_scene})"
+        pan_dir = -1 if i % 2 == 0 else 1
+        x_expr = f"(iw-iw/zoom)*(0.5+{pan_dir}*0.12*(on/{frames_per_scene}))"
+        y_expr = f"(ih-ih/zoom)*(0.45+0.08*(on/{frames_per_scene}))"
         filter_parts.append(
             f"[{i}:v]scale=1080:1920:force_original_aspect_ratio=increase,"
-            f"crop=1080:1920,zoompan=z='{zoom_expr}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':"
-            f"d={int(scene_dur*30)}:s=1080x1920:fps=30,setsar=1[v{i}]"
+            f"crop=1080:1920,zoompan=z='{zoom_expr}':x='{x_expr}':y='{y_expr}':"
+            f"d={frames_per_scene}:s=1080x1920:fps=30,setsar=1[v{i}]"
         )
 
     concat_inputs = "".join(f"[v{i}]" for i in range(num_scenes))
@@ -50,7 +54,7 @@ def render_vertical_video(
         safe_word = _escape_drawtext(clean_word.upper())
         filter_parts.append(
             f"{current_label}drawtext=fontfile='{font_path}':text='{safe_word}':"
-            f"fontcolor=yellow:fontsize=96:borderw=7:bordercolor=black:"
+            f"fontcolor=white:fontsize=96:borderw=7:bordercolor=black:"
             f"shadowx=4:shadowy=4:shadowcolor=black@0.85:"
             f"x=(w-text_w)/2:y=(h-text_h)/2:"
             f"enable='between(t,{start:.3f},{end:.3f})'{next_label}"
