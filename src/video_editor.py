@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 import subprocess
 
 
@@ -12,22 +13,70 @@ def _escape_drawtext(text: str) -> str:
     )
 
 
+def _normalize_token(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "", text.lower())
+
+
+def _compute_scene_durations(
+    num_scenes: int,
+    total_duration: float,
+    words: list[dict],
+    scenes: list[dict] | None = None,
+) -> list[float]:
+    if num_scenes <= 1:
+        return [max(0.5, total_duration)]
+
+    default_dur = total_duration / num_scenes
+    if not scenes or len(scenes) != num_scenes or not words:
+        return [max(0.4, default_dur) for _ in range(num_scenes)]
+
+    word_tokens = [_normalize_token(str(w.get("word", ""))) for w in words]
+    cut_times: list[float] = [0.0]
+    search_start = 1
+
+    for idx in range(1, num_scenes):
+        excerpt = str(scenes[idx].get("quote_excerpt", ""))
+        ex_tokens = [t for t in (_normalize_token(tok) for tok in excerpt.split()) if t]
+        matched_time: float | None = None
+
+        if ex_tokens:
+            first_tok = ex_tokens[0]
+            for w_idx in range(search_start, len(word_tokens)):
+                if word_tokens[w_idx] == first_tok:
+                    matched_time = float(words[w_idx].get("start", idx * default_dur))
+                    search_start = w_idx + 1
+                    break
+
+        fallback_time = idx * default_dur
+        min_allowed = cut_times[-1] + 0.6
+        max_allowed = max(min_allowed, total_duration - (num_scenes - idx) * 0.6)
+        chosen = matched_time if matched_time is not None else fallback_time
+        chosen = max(min_allowed, min(max_allowed, chosen))
+        cut_times.append(chosen)
+
+    cut_times.append(total_duration)
+    durations = [max(0.4, cut_times[i + 1] - cut_times[i]) for i in range(num_scenes)]
+    scale = total_duration / sum(durations)
+    return [d * scale for d in durations]
+
+
 def render_vertical_video(
     image_paths: list[Path],
     words: list[dict],
     audio_path: Path,
     output_path: Path,
     font_path: str = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+    scenes: list[dict] | None = None,
 ) -> Path:
     output_path.parent.mkdir(parents=True, exist_ok=True)
     total_duration = (words[-1]["end"] + 0.6) if words else 30.0
     num_scenes = max(1, len(image_paths))
-    scene_dur = total_duration / num_scenes
+    scene_durations = _compute_scene_durations(num_scenes, total_duration, words, scenes)
 
     inputs = []
     filter_parts = []
 
-    for i, clip_or_img in enumerate(image_paths):
+    for i, (clip_or_img, scene_dur) in enumerate(zip(image_paths, scene_durations)):
         is_video = clip_or_img.suffix.lower() in {".mp4", ".mov", ".webm", ".mkv"}
         if is_video:
             inputs.extend(["-stream_loop", "-1", "-t", f"{scene_dur:.3f}", "-i", str(clip_or_img)])
