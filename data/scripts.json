@@ -1,1 +1,162 @@
-
+[
+  {
+    "id": "tidalfolio_001",
+    "premise": "Clocks count down to a single memory",
+    "title": "The Countdown Clock in Every House",
+    "hashtags": [
+      "tidalfolio",
+      "storytime",
+      "darkstory",
+      "mystery",
+      "shorts"
+    ],
+    "narration": "In this town, every kitchen clock counts down to zero, and nobody knows what happens when it hits it. My clock read four minutes and twelve seconds when I woke up this morning. Across the street, my neighbor had been staring at his wall since dawn, refusing to take his eyes off the numbers. Everyone assumed zero meant the end of something terrible, so people spent their final minutes apologizing, locking doors, or saying goodbye. At two seconds left, my hands were shaking so hard I dropped my coffee mug. Zero hit. Nothing exploded, and no siren sounded. Instead, a warm voice echoed softly inside my room, replaying the exact sound of my grandfather laughing on my tenth birthday, clear as if he were standing right behind me. When I looked outside, my neighbor was smiling with tears in his eyes. In this town, the clock doesn't count down to your ending. It counts down to the moment you need to hear the voice you miss most.",
+    "scenes": [
+      {
+        "quote_excerpt": "every kitchen clock counts down to zero",
+        "visual_prompt": "Dark kitchen wall clock glowing softly in shadows, moody ink lines"
+      },
+      {
+        "quote_excerpt": "four minutes and twelve seconds when I woke up",
+        "visual_prompt": "Morning bedroom light cutting through blinds, lone figure standing still"
+      },
+      {
+        "quote_excerpt": "my neighbor had been staring at his wall",
+        "visual_prompt": "Suburban window at twilight looking across to a lit silhouette"
+      },
+      {
+        "quote_excerpt": "people spent their final minutes apologizing",
+        "visual_prompt": "Quiet street at dusk, warm amber porch light against dark shadows"
+      },
+      {
+        "quote_excerpt": "dropped my coffee mug",
+        "visual_prompt": "Ceramic mug falling toward dark floor, dramatic high-contrast framing"
+      },
+      {
+        "quote_excerpt": "Zero hit. Nothing exploded",
+        "visual_prompt": "Still room frozen in tension with a single glowing cyan accent"
+      },
+      {
+        "quote_excerpt": "grandfather laughing on my tenth birthday",
+        "visual_prompt": "Nostalgic memory vignette of a child and older man in warm light"
+      },
+      {
+        "quote_excerpt": "counts down to the moment you need to hear",
+        "visual_prompt": "Person listening quietly in a dimly lit room, crimson accent glow"
+      }
+    ]
+  },
+  {
+    "id": "tidalfolio_002",
+    "premise": "Doors only open to places you forgot",
+    "title": "The Hallway With Changing Doors",
+    "hashtags": [
+      "tidalfolio",
+      "scarystories",
+      "storytelling",
+      "tiktok",
+      "youtubeshorts"
+    ],
+    "narration": "In this town, the hallway inside your house has one extra door every morning, and it never leads to the same room twice. Most folks nail them shut or pretend they aren't there. I tried opening mine on a Tuesday after losing my keys. Instead of a closet or a bathroom, I stepped onto cold wet gravel under a grey sky. Standing ten paces ahead was a version of myself from six years ago, sitting on a wooden crate and crying over a failed exam. I couldn't speak, and he couldn't see me, because the door only shows places you tried to bury and forget. When I stepped back inside, the door was gone, replaced by plain drywall. Two days later, I opened a new door and found the exact afternoon my younger sister moved away, a moment I had blocked out so it wouldn't hurt. It hurt all over again, until I realized what I'd forgotten wasn't just the pain\u2014it was how much she mattered. In this town, the doors don't trap you in the past. They hand you back the pieces of yourself you threw away.",
+    "scenes": [
+      {
+        "quote_excerpt": "hallway inside your house has one extra door",
+        "visual_prompt": "Long dark hallway with an unexpected glowing doorway at the end"
+      },
+      {
+        "quote_excerpt": "stepped onto cold wet gravel under a grey sky",
+        "visual_prompt": "Overcast open ground with wet stones and heavy noir ink shading"
+      },
+      {
+        "quote_excerpt": "version of myself from six years ago",
+        "visual_prompt": "Younger figure sitting on a wooden crate in dim light"
+      },
+      {
+        "quote_excerpt": "door was gone, replaced by plain drywall",
+        "visual_prompt": "Blank wall under harsh overhead light, stark graphic shadows"
+      },
+      {
+        "quote_excerpt": "exact afternoon my younger sister moved away",
+        "visual_prompt": "Boxes by a doorway in late afternoon light, emotional tone"
+      },
+      {
+        "quote_excerpt": "pieces of yourself you threw away",
+        "visual_prompt": "Shattered glass reflections showing silhouettes in amber light"
+      }
+    ]
+  },
+  {
+    "id": "tidalfolio_003",
+    "premise": "Streetlights only turn on when someone tells the truth",
+    "title": "Why the Streetlights Stay Off at Night",
+    "hashtags": [
+      "tidalfolio",
+      "storytime",
+      "mysterytok",
+      "nightstories",
+      "shorts"
+    ],
+    "narration": "In this town, the streetlights stay completely dark at night unless someone walking beneath them speaks an honest truth out loud. For years, the avenue looked like a black tunnel after sundown. People hurried past with their mouths shut, terrified of what might slip out if they started talking. One rainy October night, I was walking home exhausted, muttering about how I had lied to my best friend three winters ago and never had the nerve to admit it. Halfway through the sentence, the lamp post above me flickered once, twice, and flooded the wet pavement in bright golden light. Ahead of me, another lamp snapped on as a stranger walking fifty yards ahead muttered a confession of their own. By the time I reached the end of the block, half the street was glowing like a runway in the rain. In this town, darkness isn't caused by the night. It's caused by everything we keep hidden.",
+    "scenes": [
+      {
+        "quote_excerpt": "streetlights stay completely dark at night",
+        "visual_prompt": "Unlit city avenue at night with tall dark lamp posts, heavy noir contrast"
+      },
+      {
+        "quote_excerpt": "people hurried past with their mouths shut",
+        "visual_prompt": "Lone walker in a trench coat moving through deep shadows"
+      },
+      {
+        "quote_excerpt": "lied to my best friend three winters ago",
+        "visual_prompt": "Rain-streaked window and lone figure in moody shadow"
+      },
+      {
+        "quote_excerpt": "lamp post above me flickered once, twice",
+        "visual_prompt": "Streetlamp casting a bright golden cone over wet asphalt"
+      },
+      {
+        "quote_excerpt": "another lamp snapped on",
+        "visual_prompt": "Distant streetlamp lighting up in the fog along the avenue"
+      },
+      {
+        "quote_excerpt": "half the street was glowing like a runway",
+        "visual_prompt": "Row of illuminated streetlights reflecting on rain-slicked ground"
+      }
+    ]
+  },
+  {
+    "id": "tidalfolio_004",
+    "premise": "Mirrors show what you are about to do next",
+    "title": "The Mirror That Moves One Second Ahead",
+    "hashtags": [
+      "tidalfolio",
+      "psychological",
+      "storytime",
+      "creepy",
+      "viral"
+    ],
+    "narration": "In this town, every mirror lags one second behind reality\u2014except on Sundays, when it shows you one second ahead. Most people avoid bathroom mirrors every seventh day because seeing yourself raise a hand before your brain even decides to move feels unnatural. This past Sunday, I stood brushing my teeth and watched my reflection lower the brush a full second before I felt my arm move. My heart skipped. If the mirror shows what I'm about to do next, I wondered what would happen if I forced myself to stand completely still. I gripped the edge of the sink with both hands, locking every muscle. In the glass, my reflection didn't move\u2014except its eyes shifted left toward the hallway door, right before footsteps stopped outside it. Someone was standing there listening, waiting for me to walk out. In this town, the reflection doesn't predict fate. It warns you before it's too late.",
+    "scenes": [
+      {
+        "quote_excerpt": "every mirror lags one second behind reality",
+        "visual_prompt": "Bathroom mirror in dim lighting with sharp graphic novel outlines"
+      },
+      {
+        "quote_excerpt": "reflection lower the brush a full second before",
+        "visual_prompt": "Split-focus reflection and real hand in moody contrast"
+      },
+      {
+        "quote_excerpt": "gripped the edge of the sink with both hands",
+        "visual_prompt": "Close-up of hands gripping a sink edge in tense shadow"
+      },
+      {
+        "quote_excerpt": "eyes shifted left toward the hallway door",
+        "visual_prompt": "Eyes glancing sideways in a mirror with a crimson accent glint"
+      },
+      {
+        "quote_excerpt": "footsteps stopped outside it",
+        "visual_prompt": "Shadowy figure standing beyond a slightly ajar door in the dark"
+      }
+    ]
+  }
+]
