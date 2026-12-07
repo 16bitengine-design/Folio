@@ -402,4 +402,62 @@ def generate_scene_images(scenes: list[dict], out_dir: Path) -> list[Path]:
         ((0, 235, 255), (255, 45, 155)),
         ((255, 190, 40), (0, 220, 255)),
         ((255, 55, 130), (140, 90, 255)),
-        ((50, 255, 190), (255, 95, 
+        ((50, 255, 190), (255, 95, 55)),
+    ]
+
+    font_sign = _load_font(76)
+    yy, xx = np.mgrid[0:height, 0:width].astype(np.float32)
+    ny = yy / float(height)
+    nx = xx / float(width)
+
+    for idx, scene in enumerate(scenes):
+        sp = _build_screenplay_from_scene(idx, scene)
+        seed_text = f"{idx}-{sp.get('slugline', '')}"
+        rng = _rng_from_seed(seed_text)
+        neon_primary, neon_secondary = neon_pairs[idx % len(neon_pairs)]
+
+        sky_r = 14 + 28 * (1.0 - ny) + 18 * np.sin(nx * math.pi * 2.0 + idx)
+        sky_g = 12 + 24 * ny + 14 * np.cos(ny * math.pi * 2.0 + idx)
+        sky_b = 34 + 56 * (1.0 - ny * 0.5) + 20 * np.sin((nx + ny) * math.pi)
+        base_sky = np.clip(np.stack([sky_r, sky_g, sky_b], axis=-1), 0, 255).astype(np.uint8)
+
+        frames_dir = out_dir / f"scene_{idx:02d}_frames"
+        frames_dir.mkdir(parents=True, exist_ok=True)
+
+        for f_idx in range(num_frames):
+            t_norm = f_idx / float(num_frames)
+            frame = _render_screenplay_frame(
+                idx=idx,
+                t_norm=t_norm,
+                sp=sp,
+                rng=rng,
+                neon_primary=neon_primary,
+                neon_secondary=neon_secondary,
+                font_sign=font_sign,
+                base_sky=base_sky,
+            )
+            frame.save(frames_dir / f"frame_{f_idx:03d}.png", format="PNG")
+
+        clip_path = out_dir / f"scene_{idx:02d}.mp4"
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-y",
+                "-framerate",
+                str(fps),
+                "-i",
+                str(frames_dir / "frame_%03d.png"),
+                "-c:v",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+                "-r",
+                "30",
+                str(clip_path),
+            ],
+            check=True,
+        )
+        if clip_path.exists() and clip_path.stat().st_size > 0:
+            clip_paths.append(clip_path)
+
+    return clip_paths
