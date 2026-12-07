@@ -23,22 +23,32 @@ def render_vertical_video(
     total_duration = (words[-1]["end"] + 0.6) if words else 30.0
     num_scenes = max(1, len(image_paths))
     scene_dur = total_duration / num_scenes
-    frames_per_scene = max(1, int(scene_dur * 30))
 
     inputs = []
     filter_parts = []
 
-    for i, img in enumerate(image_paths):
-        inputs.extend(["-loop", "1", "-t", f"{scene_dur:.3f}", "-i", str(img)])
-        zoom_expr = f"1+0.08*(on/{frames_per_scene})"
-        pan_dir = -1 if i % 2 == 0 else 1
-        x_expr = f"(iw-iw/zoom)*(0.5+{pan_dir}*0.12*(on/{frames_per_scene}))"
-        y_expr = f"(ih-ih/zoom)*(0.45+0.08*(on/{frames_per_scene}))"
-        filter_parts.append(
-            f"[{i}:v]scale=1080:1920:force_original_aspect_ratio=increase,"
-            f"crop=1080:1920,zoompan=z='{zoom_expr}':x='{x_expr}':y='{y_expr}':"
-            f"d={frames_per_scene}:s=1080x1920:fps=30,setsar=1[v{i}]"
-        )
+    for i, clip_or_img in enumerate(image_paths):
+        is_video = clip_or_img.suffix.lower() in {".mp4", ".mov", ".webm", ".mkv"}
+        if is_video:
+            inputs.extend(["-stream_loop", "-1", "-t", f"{scene_dur:.3f}", "-i", str(clip_or_img)])
+            pan_x = -24 if i % 2 == 0 else 24
+            filter_parts.append(
+                f"[{i}:v]scale=1160:2040:force_original_aspect_ratio=increase,"
+                f"crop=1080:1920:x='40+{pan_x}*(t/{max(0.1, scene_dur):.3f})':y='60',"
+                f"fps=30,setsar=1[v{i}]"
+            )
+        else:
+            inputs.extend(["-loop", "1", "-t", f"{scene_dur:.3f}", "-i", str(clip_or_img)])
+            frames_per_scene = max(1, int(scene_dur * 30))
+            zoom_expr = f"1+0.06*(on/{frames_per_scene})"
+            pan_dir = -1 if i % 2 == 0 else 1
+            x_expr = f"(iw-iw/zoom)*(0.5+{pan_dir}*0.08*(on/{frames_per_scene}))"
+            y_expr = f"(ih-ih/zoom)*(0.48+0.04*(on/{frames_per_scene}))"
+            filter_parts.append(
+                f"[{i}:v]scale=1080:1920:force_original_aspect_ratio=increase,"
+                f"crop=1080:1920,zoompan=z='{zoom_expr}':x='{x_expr}':y='{y_expr}':"
+                f"d={frames_per_scene}:s=1080x1920:fps=30,setsar=1[v{i}]"
+            )
 
     concat_inputs = "".join(f"[v{i}]" for i in range(num_scenes))
     filter_parts.append(f"{concat_inputs}concat=n={num_scenes}:v=1:a=0[bg]")
