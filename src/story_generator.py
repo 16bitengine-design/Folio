@@ -28,9 +28,7 @@ def get_next_story(scripts_path: Path, history_path: Path) -> dict:
         if script_id not in used_ids and (not premise_key or premise_key not in used_premises):
             story_copy = dict(story)
             story_copy["id"] = script_id
-            narration = story_copy.get("narration", "").strip()
-            if not narration.lower().startswith("in this town"):
-                story_copy["narration"] = "In this town, " + narration.lstrip()
+            story_copy["narration"] = story_copy.get("narration", "").strip()
             return story_copy
 
     raise RuntimeError(
