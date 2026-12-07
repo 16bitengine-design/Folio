@@ -1,6 +1,18 @@
 import json
 from pathlib import Path
 
+TIDAL_CITY_OPENING = "Welcome to Tidal City, where everything seems to be abnormal."
+
+
+def ensure_tidal_city_opening(narration: str) -> str:
+    text = (narration or "").strip()
+    if not text:
+        return TIDAL_CITY_OPENING
+    lower = text.lower()
+    if lower.startswith("welcome to tidal city"):
+        return text
+    return f"{TIDAL_CITY_OPENING} {text}"
+
 
 def load_used_ids_and_premises(history_path: Path) -> tuple[set[str], set[str]]:
     if not history_path.exists():
@@ -28,7 +40,7 @@ def get_next_story(scripts_path: Path, history_path: Path) -> dict:
         if script_id not in used_ids and (not premise_key or premise_key not in used_premises):
             story_copy = dict(story)
             story_copy["id"] = script_id
-            story_copy["narration"] = story_copy.get("narration", "").strip()
+            story_copy["narration"] = ensure_tidal_city_opening(story_copy.get("narration", ""))
             return story_copy
 
     raise RuntimeError(
