@@ -61,3 +61,4 @@ jobs:
           git add data/history.json
           git diff --staged --quiet || git commit -m "chore(tidalfolio): log generated story premise"
           git push
+          
