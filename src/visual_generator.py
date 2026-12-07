@@ -362,4 +362,44 @@ def _render_screenplay_frame(
             dh = float(p.get("h", 620))
             draw.rectangle(_bbox(dx0 - 14, dy0 - 14, dx0 + dw + 14, dy0 + dh + 14), fill=(14, 16, 26, 245), outline=(*neon_secondary, 235), width=5)
             draw.rectangle(_bbox(dx0, dy0, dx0 + dw, dy0 + dh), fill=(24, 32, 52, 235), outline=(*neon_primary, 215), width=3)
-            scan_y = dy0 + 40 + ((t_norm * (dh - 80))
+            scan_y = dy0 + 40 + ((t_norm * (dh - 80)) % max(1.0, dh - 80))
+            draw.line([(dx0 + 18, scan_y), (dx0 + dw - 18, scan_y)], fill=(*neon_primary, 185), width=5)
+        elif ptype == "streetlamp":
+            flicker = 0.6 + 0.4 * abs(math.sin(t_norm * math.pi * 4.0 + idx))
+            lx = float(p.get("x", width * 0.68))
+            ltop = float(p.get("y", height * 0.22))
+            draw.line([(lx, horizon_y + 40), (lx, ltop)], fill=(28, 32, 44, 255), width=14)
+            draw.line([(lx, ltop), (lx + 90, ltop + 20)], fill=(28, 32, 44, 255), width=10)
+            draw.ellipse(_bbox(lx + 72, ltop + 10, lx + 114, ltop + 38), fill=(*neon_primary, int(255 * flicker)))
+            cone_spread = 165 * flicker
+            draw.polygon(
+                [(lx + 92, ltop + 26), (lx - cone_spread, horizon_y + 180), (lx + 92 + cone_spread, horizon_y + 180)],
+                fill=(*neon_primary, int(68 * flicker)),
+            )
+
+    for ch in characters:
+        _draw_articulated_character(draw, ch, t_norm, (22, 26, 40), neon_primary)
+
+    if is_outdoor:
+        for r_i in range(85):
+            rx = ((r_i * 97 + int(rng.integers(0, 25)) - t_norm * 50) % width)
+            ry = ((r_i * 151 + t_norm * 850) % height)
+            rcol = neon_primary if r_i % 5 == 0 else ((215, 235, 255) if r_i % 3 != 0 else neon_secondary)
+            draw.line([(rx, ry), (rx - 8, ry + 40)], fill=(*rcol, 80), width=2)
+
+    composited = Image.alpha_composite(img, overlay).convert("RGB")
+    return composited.filter(ImageFilter.SMOOTH)
+
+
+def generate_scene_images(scenes: list[dict], out_dir: Path) -> list[Path]:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    clip_paths: list[Path] = []
+    width, height = 1080, 1920
+    fps = 15
+    num_frames = 30
+
+    neon_pairs = [
+        ((0, 235, 255), (255, 45, 155)),
+        ((255, 190, 40), (0, 220, 255)),
+        ((255, 55, 130), (140, 90, 255)),
+        ((50, 255, 190), (255, 95, 
