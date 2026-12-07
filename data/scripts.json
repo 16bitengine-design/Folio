@@ -14,148 +14,131 @@
     "scenes": [
       {
         "quote_excerpt": "Welcome to Tidal City",
-        "visual_prompt": "Neon lit Tidal City skyline and harbor with cat walking and birds flying"
+        "visual_prompt": "EXT. TIDAL CITY HARBOR - NIGHT",
+        "screenplay": {
+          "slugline": "EXT. TIDAL CITY HARBOR - NIGHT",
+          "camera": "pan_right",
+          "props": [
+            { "type": "tidal_city_sign" },
+            { "type": "harbor_skyline" }
+          ],
+          "characters": [
+            {
+              "name": "resident",
+              "pose": "walking",
+              "x_start": -70,
+              "x_end": 1150,
+              "y_ground": 1520,
+              "scale": 1.35,
+              "facing": 1.0
+            }
+          ]
+        }
       },
       {
         "quote_excerpt": "every kitchen clock counts down to zero",
-        "visual_prompt": "Glowing neon clock hands ticking in a dark apartment with walking people"
-      },
-      {
-        "quote_excerpt": "four minutes and twelve seconds when I woke up",
-        "visual_prompt": "Neon street lights and passing car with cat along wet pavement"
+        "visual_prompt": "INT. KITCHEN - NIGHT",
+        "screenplay": {
+          "slugline": "INT. KITCHEN - NIGHT",
+          "camera": "static_hold",
+          "props": [
+            { "type": "clock", "x": 540, "y": 660, "r": 205 }
+          ],
+          "characters": []
+        }
       },
       {
         "quote_excerpt": "my neighbor had been staring at his wall",
-        "visual_prompt": "Neon window light and figure walking past with birds overhead"
+        "visual_prompt": "INT. NEIGHBOR APARTMENT WINDOW - DAWN",
+        "screenplay": {
+          "slugline": "INT. NEIGHBOR APARTMENT WINDOW - DAWN",
+          "camera": "slow_drift",
+          "props": [
+            { "type": "neighbor_window", "x": 180, "y": 380, "w": 720, "h": 920 }
+          ],
+          "characters": [
+            {
+              "name": "neighbor",
+              "pose": "staring",
+              "x_start": 560,
+              "x_end": 545,
+              "y_ground": 1270,
+              "scale": 2.1,
+              "facing": -1.0,
+              "gaze": "forward"
+            }
+          ]
+        }
       },
       {
         "quote_excerpt": "people spent their final minutes apologizing",
-        "visual_prompt": "Neon avenue at night with walking figures and glowing headlights"
+        "visual_prompt": "EXT. TIDAL CITY AVENUE - NIGHT",
+        "screenplay": {
+          "slugline": "EXT. TIDAL CITY AVENUE - NIGHT",
+          "camera": "pan_left",
+          "props": [
+            { "type": "street_avenue" },
+            { "type": "streetlamp", "x": 760, "y": 420 }
+          ],
+          "characters": [
+            {
+              "name": "walker_one",
+              "pose": "walking",
+              "x_start": 1150,
+              "x_end": -70,
+              "y_ground": 1520,
+              "scale": 1.35,
+              "facing": -1.0
+            }
+          ]
+        }
       },
       {
         "quote_excerpt": "dropped my coffee mug",
-        "visual_prompt": "Clock hands spinning fast in neon light with rain and moving cat"
-      },
-      {
-        "quote_excerpt": "Zero hit. Nothing exploded",
-        "visual_prompt": "Neon streetlamp flickering over wet street with walking stranger"
+        "visual_prompt": "INT. APARTMENT - FINAL SECONDS",
+        "screenplay": {
+          "slugline": "INT. APARTMENT - FINAL SECONDS",
+          "camera": "static_hold",
+          "props": [
+            { "type": "clock", "x": 540, "y": 640, "r": 195 }
+          ],
+          "characters": [
+            {
+              "name": "narrator",
+              "pose": "gripping",
+              "x_start": 540,
+              "x_end": 540,
+              "y_ground": 1540,
+              "scale": 1.4,
+              "facing": 1.0,
+              "gaze": "up"
+            }
+          ]
+        }
       },
       {
         "quote_excerpt": "counts down to the moment you need to hear",
-        "visual_prompt": "Glowing neon clock and walking figure under birds and rain"
-      }
-    ]
-  },
-  {
-    "id": "tidalfolio_002",
-    "premise": "Doors only open to places you forgot",
-    "title": "The Hallway With Changing Doors",
-    "hashtags": [
-      "tidalfolio",
-      "tidalcity",
-      "scarystories",
-      "neon",
-      "youtubeshorts"
-    ],
-    "narration": "A new door appears inside your hallway every morning, and it never leads to the same room twice. Most folks nail them shut or pretend they aren't there. I tried opening mine on a Tuesday after losing my keys. Instead of a closet or a bathroom, I stepped onto cold wet gravel under a grey sky. Standing ten paces ahead was a version of myself from six years ago, sitting on a wooden crate and crying over a failed exam. I couldn't speak, and he couldn't see me, because the door only shows places you tried to bury and forget. When I stepped back inside, the door was gone, replaced by plain drywall. Two days later, I opened a new door and found the exact afternoon my younger sister moved away, a moment I had blocked out so it wouldn't hurt. It hurt all over again, until I realized what I'd forgotten wasn't just the pain—it was how much she mattered. Those doors don't trap you in the past. They hand you back the pieces of yourself you threw away.",
-    "scenes": [
-      {
-        "quote_excerpt": "Welcome to Tidal City",
-        "visual_prompt": "Neon lit Tidal City harbor skyline with flying birds and moving cat"
-      },
-      {
-        "quote_excerpt": "new door appears inside your hallway",
-        "visual_prompt": "Shifting neon door frame with walking figures and rain"
-      },
-      {
-        "quote_excerpt": "stepped onto cold wet gravel",
-        "visual_prompt": "Neon wet street with car passing and cat moving along curb"
-      },
-      {
-        "quote_excerpt": "version of myself from six years ago",
-        "visual_prompt": "Two walking figures passing in neon light with birds above"
-      },
-      {
-        "quote_excerpt": "door was gone",
-        "visual_prompt": "Glowing door light beam in neon city with walking people"
-      },
-      {
-        "quote_excerpt": "pieces of yourself you threw away",
-        "visual_prompt": "Neon reflections and moving cat in rain with passing lights"
-      }
-    ]
-  },
-  {
-    "id": "tidalfolio_003",
-    "premise": "Streetlights only turn on when someone tells the truth",
-    "title": "Truth Lamps of Tidal City",
-    "hashtags": [
-      "tidalfolio",
-      "tidalcity",
-      "mysterytok",
-      "neon",
-      "shorts"
-    ],
-    "narration": "Streetlights stay completely dark after sundown unless someone walking beneath them speaks an honest truth out loud. For years, the avenue looked like a black tunnel once night fell. People hurried past with their mouths shut, terrified of what might slip out if they started talking. One rainy October night, I was walking home exhausted, muttering about how I had lied to my best friend three winters ago and never had the nerve to admit it. Halfway through the sentence, the lamp post above me flickered once, twice, and flooded the wet pavement in bright golden light. Ahead of me, another lamp snapped on as a stranger walking fifty yards ahead muttered a confession of their own. By the time I reached the end of the block, half the street was glowing like a runway in the rain. Darkness isn't caused by the night. It's caused by everything we keep hidden.",
-    "scenes": [
-      {
-        "quote_excerpt": "Welcome to Tidal City",
-        "visual_prompt": "Neon lit Tidal City skyline with birds and moving cat"
-      },
-      {
-        "quote_excerpt": "streetlights stay completely dark",
-        "visual_prompt": "Flickering neon streetlamp over avenue with walking figures"
-      },
-      {
-        "quote_excerpt": "people hurried past with their mouths shut",
-        "visual_prompt": "Walking people and passing car in neon rain with cat"
-      },
-      {
-        "quote_excerpt": "lamp post above me flickered",
-        "visual_prompt": "Bright streetlamp light cone with walking stranger and birds"
-      },
-      {
-        "quote_excerpt": "another lamp snapped on",
-        "visual_prompt": "Neon avenue lights glowing with moving figures and vehicle"
-      },
-      {
-        "quote_excerpt": "half the street was glowing",
-        "visual_prompt": "Neon street reflections with walking people, cat, and rain"
-      }
-    ]
-  },
-  {
-    "id": "tidalfolio_004",
-    "premise": "Mirrors show what you are about to do next",
-    "title": "The One-Second Mirror",
-    "hashtags": [
-      "tidalfolio",
-      "tidalcity",
-      "psychological",
-      "neon",
-      "viral"
-    ],
-    "narration": "Every mirror lags one second behind reality—except on Sundays, when it shows you one second ahead. Most people avoid bathroom mirrors every seventh day because seeing yourself raise a hand before your brain even decides to move feels unnatural. This past Sunday, I stood brushing my teeth and watched my reflection lower the brush a full second before I felt my arm move. My heart skipped. If the mirror shows what I'm about to do next, I wondered what would happen if I forced myself to stand completely still. I gripped the edge of the sink with both hands, locking every muscle. In the glass, my reflection didn't move—except its eyes shifted left toward the hallway door, right before footsteps stopped outside it. Someone was standing there listening, waiting for me to walk out. The reflection doesn't predict fate. It warns you before it's too late.",
-    "scenes": [
-      {
-        "quote_excerpt": "Welcome to Tidal City",
-        "visual_prompt": "Neon lit Tidal City harbor skyline with flying birds and cat"
-      },
-      {
-        "quote_excerpt": "every mirror lags one second behind reality",
-        "visual_prompt": "Shifting neon mirror frame with walking figures and rain"
-      },
-      {
-        "quote_excerpt": "reflection lower the brush",
-        "visual_prompt": "Neon doorway and mirror glow with walking person and cat"
-      },
-      {
-        "quote_excerpt": "eyes shifted left toward the hallway door",
-        "visual_prompt": "Flickering neon lamp and door frame with moving people"
-      },
-      {
-        "quote_excerpt": "footsteps stopped outside it",
-        "visual_prompt": "Neon night street with passing car, walking stranger, and birds"
+        "visual_prompt": "INT. APARTMENT WINDOW - AFTER ZERO",
+        "screenplay": {
+          "slugline": "INT. APARTMENT WINDOW - AFTER ZERO",
+          "camera": "slow_drift",
+          "props": [
+            { "type": "clock", "x": 360, "y": 540, "r": 150 },
+            { "type": "neighbor_window", "x": 620, "y": 860, "w": 280, "h": 380 }
+          ],
+          "characters": [
+            {
+              "name": "neighbor",
+              "pose": "watching",
+              "x_start": 760,
+              "x_end": 755,
+              "y_ground": 1215,
+              "scale": 1.15,
+              "facing": -1.0,
+              "gaze": "forward"
+            }
+          ]
+        }
       }
     ]
   }
