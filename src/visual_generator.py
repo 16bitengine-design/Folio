@@ -1,8 +1,9 @@
 import hashlib
 import math
 from pathlib import Path
+import subprocess
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 
 def _rng_from_seed(seed_text: str) -> np.random.Generator:
@@ -11,149 +12,309 @@ def _rng_from_seed(seed_text: str) -> np.random.Generator:
     return np.random.default_rng(seed)
 
 
-def _draw_light_beam(
-    img: Image.Image,
-    origin: tuple[float, float],
-    angle_deg: float,
-    spread_deg: float,
-    length: float,
-    color: tuple[int, int, int],
-    peak_alpha: int = 85,
-) -> None:
-    overlay = Image.new("RGBA", img.size, (0, 0, 0, 0))
-    draw = ImageDraw.Draw(overlay)
-    ox, oy = origin
-    a1 = math.radians(angle_deg - spread_deg / 2.0)
-    a2 = math.radians(angle_deg + spread_deg / 2.0)
-
-    steps = 18
-    for s in range(steps):
-        t0 = s / steps
-        t1 = (s + 1) / steps
-        r0 = length * t0
-        r1 = length * t1
-        alpha = int(peak_alpha * ((1.0 - t0) ** 1.4))
-        if alpha <= 2:
-            continue
-        pts = [
-            (ox + r0 * math.cos(a1), oy + r0 * math.sin(a1)),
-            (ox + r1 * math.cos(a1), oy + r1 * math.sin(a1)),
-            (ox + r1 * math.cos(a2), oy + r1 * math.sin(a2)),
-            (ox + r0 * math.cos(a2), oy + r0 * math.sin(a2)),
-        ]
-        draw.polygon(pts, fill=(color[0], color[1], color[2], alpha))
-
-    overlay = overlay.filter(ImageFilter.GaussianBlur(radius=28))
-    merged = Image.alpha_composite(img.convert("RGBA"), overlay)
-    img.paste(merged.convert("RGB"))
+def _load_font(size: int) -> ImageFont.ImageFont:
+    candidates = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+    ]
+    for path in candidates:
+        if Path(path).exists():
+            return ImageFont.truetype(path, size=size)
+    return ImageFont.load_default()
 
 
-def _draw_clock_motif(
+def _draw_neon_glow_line(
     draw: ImageDraw.Draw,
-    cx: int,
-    cy: int,
-    radius: int,
-    accent: tuple[int, int, int],
-    rng: np.random.Generator,
+    p1: tuple[float, float],
+    p2: tuple[float, float],
+    core_color: tuple[int, int, int],
+    glow_color: tuple[int, int, int],
+    width: int = 5,
 ) -> None:
-    draw.ellipse(
-        [cx - radius - 14, cy - radius - 14, cx + radius + 14, cy + radius + 14],
-        fill=(16, 18, 24),
-        outline=(220, 224, 232),
-        width=5,
+    draw.line([p1, p2], fill=(*glow_color, 70), width=width * 4)
+    draw.line([p1, p2], fill=(*glow_color, 140), width=width * 2)
+    draw.line([p1, p2], fill=(*core_color, 255), width=width)
+
+
+def _draw_person_walking(
+    draw: ImageDraw.Draw,
+    x: float,
+    ground_y: float,
+    scale: float,
+    phase: float,
+    direction: float,
+    coat_color: tuple[int, int, int],
+    rim_color: tuple[int, int, int],
+) -> None:
+    stride = math.sin(phase) * 24 * scale
+    arm_swing = math.cos(phase) * 22 * scale
+    hip_y = ground_y - 95 * scale
+    shoulder_y = ground_y - 165 * scale
+    head_y = ground_y - 205 * scale
+
+    # Back leg & front leg
+    draw.line([(x, hip_y), (x - stride * direction, ground_y)], fill=(14, 16, 24, 245), width=max(4, int(11 * scale)))
+    draw.line([(x, hip_y), (x + stride * direction, ground_y)], fill=(22, 25, 36, 255), width=max(4, int(12 * scale)))
+
+    # Torso / trench coat
+    torso_pts = [
+        (x - 24 * scale, shoulder_y),
+        (x + 24 * scale, shoulder_y),
+        (x + 32 * scale, hip_y + 18 * scale),
+        (x - 32 * scale, hip_y + 18 * scale),
+    ]
+    draw.polygon(torso_pts, fill=(*coat_color, 245), outline=(*rim_color, 210))
+
+    # Swinging arm
+    draw.line(
+        [(x, shoulder_y + 10 * scale), (x - arm_swing * direction, hip_y + 10 * scale)],
+        fill=(*coat_color, 240),
+        width=max(3, int(9 * scale)),
     )
-    draw.ellipse(
-        [cx - radius, cy - radius, cx + radius, cy + radius],
-        fill=(24, 27, 36),
-        outline=accent,
-        width=3,
+
+    # Head + neon rim
+    r = 22 * scale
+    draw.ellipse([x - r, head_y - r, x + r, head_y + r], fill=(12, 14, 20, 255), outline=(*rim_color, 225), width=max(2, int(3 * scale)))
+
+
+def _draw_animal_actor(
+    draw: ImageDraw.Draw,
+    kind: str,
+    x: float,
+    y: float,
+    scale: float,
+    phase: float,
+    direction: float,
+    accent: tuple[int, int, int],
+) -> None:
+    if kind == "bird":
+        wing_y = math.sin(phase * 1.6) * 22 * scale
+        span = 36 * scale
+        draw.arc([x - span, y - abs(wing_y) - 10, x, y + abs(wing_y) + 10], start=190, end=350, fill=(*accent, 230), width=max(3, int(5 * scale)))
+        draw.arc([x, y - abs(wing_y) - 10, x + span, y + abs(wing_y) + 10], start=190, end=350, fill=(240, 245, 255, 230), width=max(3, int(5 * scale)))
+        return
+
+    # Cat or dog silhouette moving along ledge/pavement
+    body_w = 56 * scale if kind == "cat" else 74 * scale
+    body_h = 26 * scale if kind == "cat" else 34 * scale
+    leg_step = math.sin(phase * 1.4) * 12 * scale
+
+    draw.rounded_rectangle(
+        [x - body_w / 2, y - body_h, x + body_w / 2, y],
+        radius=int(10 * scale),
+        fill=(14, 15, 22, 250),
+        outline=(*accent, 210),
+        width=2,
     )
-    for i in range(12):
-        ang = math.radians(i * 30 - 90)
-        inner = radius * (0.76 if i % 3 == 0 else 0.85)
-        outer = radius * 0.94
-        x1, y1 = cx + inner * math.cos(ang), cy + inner * math.sin(ang)
-        x2, y2 = cx + outer * math.cos(ang), cy + outer * math.sin(ang)
+    for lx_off in (-body_w * 0.32, body_w * 0.32):
         draw.line(
-            [(x1, y1), (x2, y2)],
-            fill=(235, 238, 245),
-            width=5 if i % 3 == 0 else 2,
+            [(x + lx_off * direction, y - 4), (x + lx_off * direction + leg_step, y + 18 * scale)],
+            fill=(18, 20, 28, 250),
+            width=max(3, int(5 * scale)),
         )
 
-    h_ang = math.radians(float(rng.uniform(0, 360)))
-    m_ang = math.radians(float(rng.uniform(0, 360)))
+    hx = x + (body_w * 0.45) * direction
+    hy = y - body_h - 10 * scale
+    hr = 15 * scale
+    draw.ellipse([hx - hr, hy - hr, hx + hr, hy + hr], fill=(16, 18, 26, 255), outline=(*accent, 220), width=2)
+    if kind == "cat":
+        draw.polygon([(hx - 10 * scale, hy - 8 * scale), (hx - 4 * scale, hy - 24 * scale), (hx + 2 * scale, hy - 10 * scale)], fill=(16, 18, 26, 255))
+        draw.polygon([(hx + 2 * scale, hy - 10 * scale), (hx + 8 * scale, hy - 24 * scale), (hx + 14 * scale, hy - 8 * scale)], fill=(16, 18, 26, 255))
+
+    # Glowing eye
+    eye_x = hx + 5 * direction * scale
+    draw.ellipse([eye_x - 3, hy - 3, eye_x + 3, hy + 3], fill=(*accent, 255))
+
+    # Tail motion
+    tail_x = x - (body_w * 0.55) * direction
+    tail_lift = math.sin(phase) * 18 * scale
     draw.line(
-        [(cx, cy), (cx + radius * 0.52 * math.cos(h_ang), cy + radius * 0.52 * math.sin(h_ang))],
-        fill=(245, 245, 250),
-        width=8,
+        [(x - body_w * 0.45 * direction, y - body_h * 0.7), (tail_x - 24 * direction * scale, y - body_h - tail_lift)],
+        fill=(*accent, 220),
+        width=max(3, int(5 * scale)),
     )
-    draw.line(
-        [(cx, cy), (cx + radius * 0.78 * math.cos(m_ang), cy + radius * 0.78 * math.sin(m_ang))],
-        fill=accent,
-        width=5,
-    )
-    draw.ellipse([cx - 10, cy - 10, cx + 10, cy + 10], fill=accent)
 
 
-def _draw_doorway_or_window(
+def _draw_clock(
     draw: ImageDraw.Draw,
-    x0: int,
-    y0: int,
-    w: int,
-    h: int,
+    cx: float,
+    cy: float,
+    radius: float,
+    t_norm: float,
     accent: tuple[int, int, int],
-    is_window: bool,
 ) -> None:
-    draw.rectangle(
-        [x0 - 16, y0 - 16, x0 + w + 16, y0 + h + 16],
-        fill=(12, 13, 18),
-        outline=(210, 214, 224),
-        width=4,
-    )
-    draw.rectangle([x0, y0, x0 + w, y0 + h], fill=(32, 38, 52), outline=accent, width=3)
-    if is_window:
-        draw.line([(x0 + w // 2, y0), (x0 + w // 2, y0 + h)], fill=(14, 15, 20), width=8)
-        draw.line([(x0, y0 + h // 2), (x0 + w, y0 + h // 2)], fill=(14, 15, 20), width=8)
+    draw.ellipse([cx - radius - 14, cy - radius - 14, cx + radius + 14, cy + radius + 14], fill=(14, 16, 24, 245), outline=(*accent, 235), width=5)
+    draw.ellipse([cx - radius, cy - radius, cx + radius, cy + radius], fill=(20, 24, 36, 240), outline=(235, 240, 250, 220), width=3)
+    for i in range(12):
+        ang = math.radians(i * 30 - 90)
+        p_in = (cx + radius * 0.78 * math.cos(ang), cy + radius * 0.78 * math.sin(ang))
+        p_out = (cx + radius * 0.94 * math.cos(ang), cy + radius * 0.94 * math.sin(ang))
+        draw.line([p_in, p_out], fill=(240, 245, 255, 230), width=5 if i % 3 == 0 else 2)
+
+    # Rotating clock hands
+    sec_ang = math.radians(t_norm * 360.0 * 3.0 - 90)
+    min_ang = math.radians(t_norm * 180.0 - 45)
+    draw.line([(cx, cy), (cx + radius * 0.55 * math.cos(min_ang), cy + radius * 0.55 * math.sin(min_ang))], fill=(245, 248, 255, 255), width=8)
+    draw.line([(cx, cy), (cx + radius * 0.80 * math.cos(sec_ang), cy + radius * 0.80 * math.sin(sec_ang))], fill=(*accent, 255), width=5)
+    draw.ellipse([cx - 10, cy - 10, cx + 10, cy + 10], fill=(*accent, 255))
+
+
+def _render_scene_frame(
+    idx: int,
+    t_norm: float,
+    combined_text: str,
+    rng: np.random.Generator,
+    neon_primary: tuple[int, int, int],
+    neon_secondary: tuple[int, int, int],
+    font_sign: ImageFont.ImageFont,
+    base_sky: np.ndarray,
+) -> Image.Image:
+    width, height = 1080, 1920
+    img = Image.fromarray(base_sky.copy(), mode="RGB").convert("RGBA")
+    overlay = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(overlay)
+
+    horizon_y = int(height * 0.64)
+    vanish_x = int(width * (0.5 + 0.14 * math.sin(idx * 1.7 + t_norm * math.pi)))
+
+    # Neon-lit Tidal City skyline + harbor water on scene 0 or city scenes
+    is_tidal_city_intro = idx == 0 or "tidal city" in combined_text
+    num_towers = 8
+    for b in range(num_towers):
+        tw = width / num_towers + 24
+        tx0 = b * (width / num_towers) - 10
+        th = 340 + ((b * 97 + idx * 53) % 440)
+        ty0 = horizon_y - th
+        draw.rectangle([tx0, ty0, tx0 + tw, horizon_y], fill=(12, 14, 24, 245), outline=(36, 44, 68, 200), width=2)
+
+        # Neon accent strips on buildings
+        strip_col = neon_primary if b % 2 == 0 else neon_secondary
+        if (b + idx) % 2 == 0:
+            sx = tx0 + tw * 0.5
+            draw.line([(sx, ty0 + 25), (sx, horizon_y - 25)], fill=(*strip_col, 165), width=4)
+
+        # Blinking city windows
+        for wy in range(int(ty0 + 30), horizon_y - 30, 56):
+            for wx in range(int(tx0 + 18), int(tx0 + tw - 24), 42):
+                pulse = 0.5 + 0.5 * math.sin(t_norm * math.pi * 4.0 + b + wy * 0.02)
+                if ((b * 13 + wy) % 5 == 0) and pulse > 0.35:
+                    wcol = neon_primary if ((b + wy) % 2 == 0) else neon_secondary
+                    draw.rectangle([wx, wy, wx + 18, wy + 28], fill=(*wcol, int(120 + 110 * pulse)))
+
+    if is_tidal_city_intro:
+        # Neon "TIDAL CITY" sign in upper sky
+        sign_pulse = 0.75 + 0.25 * math.sin(t_norm * math.pi * 6.0)
+        sign_box = [150, 220, width - 150, 360]
+        draw.rounded_rectangle(sign_box, radius=24, fill=(10, 12, 22, 210), outline=(*neon_primary, int(255 * sign_pulse)), width=6)
+        bbox = draw.textbbox((0, 0), "TIDAL CITY", font=font_sign)
+        tw_txt = bbox[2] - bbox[0]
+        th_txt = bbox[3] - bbox[1]
+        tx_pos = (width - tw_txt) / 2
+        ty_pos = 220 + (140 - th_txt) / 2 - 4
+        draw.text((tx_pos, ty_pos), "TIDAL CITY", font=font_sign, fill=(245, 250, 255, int(255 * sign_pulse)))
+
+        # Harbor water & neon reflections below horizon
+        draw.rectangle([0, horizon_y, width, height], fill=(8, 12, 22, 255))
+        for r_idx in range(28):
+            ry = horizon_y + 25 + r_idx * 22
+            rw = 140 + (r_idx * 19) % 260
+            rx = (width / 2 - rw / 2) + math.sin(t_norm * math.pi * 4.0 + r_idx * 0.6) * 45
+            rcol = neon_primary if r_idx % 2 == 0 else neon_secondary
+            draw.line([(rx, ry), (rx + rw, ry)], fill=(*rcol, 110), width=4)
     else:
-        for step in range(1, 5):
-            sy = y0 + int(h * step / 5)
-            draw.line([(x0 + 24, sy), (x0 + w - 24, sy)], fill=(15, 17, 23), width=3)
+        # Wet neon street / interior floor with perspective
+        draw.rectangle([0, horizon_y, width, height], fill=(10, 11, 18, 255))
+        for ray in range(-6, 7):
+            _draw_neon_glow_line(
+                draw,
+                (vanish_x, horizon_y),
+                (vanish_x + ray * 260, height),
+                (210, 235, 255),
+                neon_primary if ray % 2 == 0 else neon_secondary,
+                width=2,
+            )
 
+    # Moving vehicle with headlights/taillights crossing street
+    car_t = (t_norm * 1.35 + idx * 0.27) % 1.0
+    car_x = -180 + car_t * (width + 360)
+    car_y = horizon_y + 115 + math.sin(idx * 2.1) * 25
+    draw.rounded_rectangle([car_x - 85, car_y - 36, car_x + 85, car_y + 12], radius=12, fill=(16, 18, 28, 250), outline=(*neon_secondary, 220), width=3)
+    draw.ellipse([car_x + 72, car_y - 22, car_x + 108, car_y - 4], fill=(255, 240, 180, 220))
+    draw.ellipse([car_x - 102, car_y - 22, car_x - 76, car_y - 4], fill=(255, 50, 70, 230))
 
-def _draw_silhouette_figure(
-    draw: ImageDraw.Draw,
-    fx: int,
-    fy: int,
-    scale: float,
-    fill: tuple[int, int, int],
-) -> None:
-    head_r = int(28 * scale)
-    draw.ellipse([fx - head_r, fy - head_r * 2, fx + head_r, fy], fill=fill)
-    torso_w = int(68 * scale)
-    torso_h = int(150 * scale)
-    draw.polygon(
-        [
-            (fx - torso_w // 2, fy + int(10 * scale)),
-            (fx + torso_w // 2, fy + int(10 * scale)),
-            (fx + int(torso_w * 0.65), fy + torso_h),
-            (fx - int(torso_w * 0.65), fy + torso_h),
-        ],
-        fill=fill,
-    )
+    # Narrative-specific animated objects
+    if any(k in combined_text for k in ("clock", "minute", "second", "countdown")):
+        pulse_r = 185 + 14 * math.sin(t_norm * math.pi * 6.0)
+        _draw_clock(draw, width * 0.5, height * 0.34, pulse_r, t_norm, neon_primary)
+    elif any(k in combined_text for k in ("door", "hallway", "mirror", "glass", "window")):
+        shift_x = math.sin(t_norm * math.pi * 2.0) * 32
+        dx0 = width * 0.5 - 165 + shift_x
+        dy0 = height * 0.24
+        draw.rectangle([dx0 - 14, dy0 - 14, dx0 + 344, dy0 + 574], fill=(14, 16, 26, 245), outline=(*neon_secondary, 240), width=5)
+        draw.rectangle([dx0, dy0, dx0 + 330, dy0 + 560], fill=(24, 32, 52, 235), outline=(*neon_primary, 220), width=3)
+        # Moving light bar inside doorway/mirror
+        scan_y = dy0 + 40 + ((t_norm * 480) % 480)
+        draw.line([(dx0 + 20, scan_y), (dx0 + 310, scan_y)], fill=(*neon_primary, 210), width=6)
+    elif any(k in combined_text for k in ("lamp", "street", "avenue", "light", "flicker")):
+        flicker = 0.35 + 0.65 * abs(math.sin(t_norm * math.pi * 8.0 + idx))
+        lx = width * 0.68
+        ltop = height * 0.22
+        draw.line([(lx, horizon_y + 40), (lx, ltop)], fill=(28, 32, 44, 255), width=14)
+        draw.line([(lx, ltop), (lx + 90, ltop + 20)], fill=(28, 32, 44, 255), width=10)
+        draw.ellipse([lx + 72, ltop + 10, lx + 114, ltop + 38], fill=(*neon_primary, int(255 * flicker)))
+        # Sweeping light cone
+        cone_spread = 170 * flicker
+        draw.polygon(
+            [(lx + 92, ltop + 26), (lx - cone_spread, horizon_y + 180), (lx + 92 + cone_spread, horizon_y + 180)],
+            fill=(*neon_primary, int(68 * flicker)),
+        )
+
+    # Walking / moving people
+    p1_x = -90 + t_norm * (width + 180)
+    p1_y = horizon_y + 270
+    _draw_person_walking(draw, p1_x, p1_y, scale=1.35, phase=t_norm * math.pi * 10.0, direction=1.0, coat_color=(24, 28, 42), rim_color=neon_primary)
+
+    if idx % 2 == 1 or any(k in combined_text for k in ("neighbor", "stranger", "sister", "grandfather", "people", "someone")):
+        p2_x = width + 90 - t_norm * (width + 160)
+        p2_y = horizon_y + 185
+        _draw_person_walking(draw, p2_x, p2_y, scale=1.0, phase=t_norm * math.pi * 8.0 + 1.4, direction=-1.0, coat_color=(20, 22, 34), rim_color=neon_secondary)
+
+    # Moving animals (cat on ledge/street and birds flying overhead)
+    cat_x = width * 0.15 + t_norm * width * 0.70
+    cat_y = horizon_y + 330
+    _draw_animal_actor(draw, "cat", cat_x, cat_y, scale=1.15, phase=t_norm * math.pi * 12.0, direction=1.0, accent=neon_secondary)
+
+    for b_i in range(3):
+        bx = ((t_norm * (width + 300) + b_i * 210) % (width + 240)) - 120
+        by = height * 0.16 + b_i * 46 + math.sin(t_norm * math.pi * 4.0 + b_i) * 18
+        _draw_animal_actor(draw, "bird", bx, by, scale=0.85 + 0.15 * b_i, phase=t_norm * math.pi * 8.0 + b_i, direction=1.0, accent=neon_primary)
+
+    # Falling neon-lit rain streaks
+    for r_i in range(110):
+        rx = ((r_i * 97 + int(rng.integers(0, 40)) - t_norm * 90) % width)
+        ry = ((r_i * 151 + t_norm * 1400) % height)
+        rcol = neon_primary if r_i % 4 == 0 else ((215, 235, 255) if r_i % 3 != 0 else neon_secondary)
+        draw.line([(rx, ry), (rx - 10, ry + 46)], fill=(*rcol, 95), width=2)
+
+    composited = Image.alpha_composite(img, overlay).convert("RGB")
+    return composited.filter(ImageFilter.SMOOTH)
 
 
 def generate_scene_images(scenes: list[dict], out_dir: Path) -> list[Path]:
     out_dir.mkdir(parents=True, exist_ok=True)
-    image_paths: list[Path] = []
+    clip_paths: list[Path] = []
     width, height = 1080, 1920
+    fps = 15
+    num_frames = 30  # 2-second loopable action clip per scene, scaled cleanly in render_vertical_video
 
-    palette = [
-        (235, 64, 52),
-        (245, 178, 42),
-        (56, 198, 232),
-        (196, 92, 245),
+    neon_pairs = [
+        ((0, 235, 255), (255, 45, 155)),   # Cyan + Neon Magenta
+        ((255, 190, 40), (0, 220, 255)),   # Amber + Cyan
+        ((255, 55, 130), (140, 90, 255)),  # Hot Pink + Electric Violet
+        ((50, 255, 190), (255, 95, 55)),   # Neon Mint + Coral
     ]
 
+    font_sign = _load_font(76)
     yy, xx = np.mgrid[0:height, 0:width].astype(np.float32)
     ny = yy / float(height)
     nx = xx / float(width)
@@ -161,106 +322,51 @@ def generate_scene_images(scenes: list[dict], out_dir: Path) -> list[Path]:
     for idx, scene in enumerate(scenes):
         combined_text = f"{scene.get('visual_prompt', '')} {scene.get('quote_excerpt', '')}".lower()
         rng = _rng_from_seed(f"{idx}-{combined_text}")
-        accent = palette[idx % len(palette)]
+        neon_primary, neon_secondary = neon_pairs[idx % len(neon_pairs)]
 
-        base_r = 18 + 38 * ny + 22 * np.sin(nx * math.pi * 2.0 + idx)
-        base_g = 20 + 30 * (1.0 - ny * 0.6) + 16 * np.cos(ny * math.pi * 3.0 - idx * 0.7)
-        base_b = 32 + 48 * (1.0 - ny * 0.4) + 18 * np.sin((nx + ny) * math.pi * 2.0)
+        sky_r = 14 + 28 * (1.0 - ny) + 18 * np.sin(nx * math.pi * 2.0 + idx)
+        sky_g = 12 + 24 * ny + 14 * np.cos(ny * math.pi * 2.0 + idx)
+        sky_b = 34 + 56 * (1.0 - ny * 0.5) + 20 * np.sin((nx + ny) * math.pi)
+        base_sky = np.clip(np.stack([sky_r, sky_g, sky_b], axis=-1), 0, 255).astype(np.uint8)
 
-        vx = (nx - 0.5) * 2.0
-        vy = (ny - 0.5) * 2.0
-        vignette = np.clip(1.0 - 0.45 * (vx * vx + vy * vy), 0.35, 1.0)
+        frames_dir = out_dir / f"scene_{idx:02d}_frames"
+        frames_dir.mkdir(parents=True, exist_ok=True)
 
-        rgb = np.stack([base_r, base_g, base_b], axis=-1) * vignette[..., None]
-        grain = rng.normal(0.0, 7.5, size=(height, width, 1)).astype(np.float32)
-        img = Image.fromarray(np.clip(rgb + grain, 0, 255).astype(np.uint8), mode="RGB")
+        for f_idx in range(num_frames):
+            t_norm = f_idx / float(num_frames)
+            frame = _render_scene_frame(
+                idx=idx,
+                t_norm=t_norm,
+                combined_text=combined_text,
+                rng=rng,
+                neon_primary=neon_primary,
+                neon_secondary=neon_secondary,
+                font_sign=font_sign,
+                base_sky=base_sky,
+            )
+            frame.save(frames_dir / f"frame_{f_idx:03d}.png", format="PNG")
 
-        origin_x = float(rng.uniform(0.2, 0.8)) * width
-        origin_y = float(rng.uniform(0.12, 0.38)) * height
-        beam_angle = float(rng.uniform(55.0, 125.0))
-        _draw_light_beam(
-            img,
-            (origin_x, origin_y),
-            beam_angle,
-            spread_deg=38.0,
-            length=1350.0,
-            color=accent,
-            peak_alpha=75,
+        clip_path = out_dir / f"scene_{idx:02d}.mp4"
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-y",
+                "-framerate",
+                str(fps),
+                "-i",
+                str(frames_dir / "frame_%03d.png"),
+                "-c:v",
+                "libx264",
+                "-pix_fmt",
+                "yuv420p",
+                "-r",
+                "30",
+                str(clip_path),
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
         )
+        clip_paths.append(clip_path)
 
-        draw = ImageDraw.Draw(img)
-
-        horizon_y = int(height * float(rng.uniform(0.58, 0.72)))
-        vanish_x = int(width * float(rng.uniform(0.32, 0.68)))
-
-        num_blocks = int(rng.integers(5, 9))
-        for b_idx in range(num_blocks):
-            bx0 = int(b_idx * (width / num_blocks) - 20)
-            bw = int(width / num_blocks + 35)
-            bh = int(rng.uniform(260, 680))
-            by0 = horizon_y - bh + int(rng.uniform(-80, 90))
-            shade = int(rng.uniform(14, 28))
-            draw.rectangle(
-                [bx0, by0, bx0 + bw, horizon_y + 120],
-                fill=(shade, shade + 2, shade + 8),
-                outline=(8, 9, 13),
-                width=3,
-            )
-
-            for wy in range(by0 + 35, min(horizon_y - 30, by0 + bh - 40), 68):
-                for wx in range(bx0 + 24, bx0 + bw - 36, 56):
-                    if rng.random() < 0.28:
-                        win_col = accent if rng.random() < 0.35 else (235, 220, 165)
-                        draw.rectangle([wx, wy, wx + 22, wy + 34], fill=win_col)
-
-        draw.rectangle([0, horizon_y, width, height], fill=(12, 13, 19))
-        for ray in range(-6, 7):
-            end_x = vanish_x + ray * 260
-            draw.line([(vanish_x, horizon_y), (end_x, height)], fill=(38, 42, 56), width=2)
-
-        if "clock" in combined_text or "minute" in combined_text or "second" in combined_text:
-            _draw_clock_motif(draw, width // 2, int(height * 0.34), 210, accent, rng)
-        elif "door" in combined_text or "hallway" in combined_text:
-            _draw_doorway_or_window(
-                draw, width // 2 - 170, int(height * 0.24), 340, 640, accent, is_window=False
-            )
-        elif "window" in combined_text or "mirror" in combined_text or "glass" in combined_text:
-            _draw_doorway_or_window(
-                draw, width // 2 - 210, int(height * 0.23), 420, 560, accent, is_window=True
-            )
-        elif any(
-            k in combined_text
-            for k in ("lamp", "street", "avenue", "light")
-        ):
-            pole_x = int(width * float(rng.uniform(0.28, 0.72)))
-            pole_top = int(height * 0.22)
-            draw.line([(pole_x, horizon_y + 40), (pole_x, pole_top)], fill=(28, 30, 38), width=14)
-            draw.line([(pole_x, pole_top), (pole_x + 95, pole_top + 24)], fill=(28, 30, 38), width=10)
-            draw.ellipse([pole_x + 75, pole_top + 16, pole_x + 115, pole_top + 42], fill=accent)
-
-        if any(
-            k in combined_text
-            for k in ("neighbor", "walker", "figure", "person", "sister", "grandfather", "eyes", "hand", "mug", "walk")
-        ):
-            fig_x = int(width * float(rng.uniform(0.26, 0.74)))
-            fig_y = int(horizon_y + 160)
-            _draw_silhouette_figure(draw, fig_x, fig_y, scale=1.25, fill=(10, 11, 16))
-
-        rain_overlay = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-        rdraw = ImageDraw.Draw(rain_overlay)
-        for _ in range(140):
-            rx = int(rng.integers(0, width))
-            ry = int(rng.integers(0, height))
-            rlen = int(rng.integers(28, 75))
-            rdraw.line([(rx, ry), (rx - 8, ry + rlen)], fill=(210, 225, 245, 42), width=2)
-        img = Image.alpha_composite(img.convert("RGBA"), rain_overlay).convert("RGB")
-
-        final_draw = ImageDraw.Draw(img)
-        final_draw.rectangle([24, 24, width - 24, height - 24], outline=(235, 238, 245), width=4)
-
-        img = img.filter(ImageFilter.SMOOTH)
-        img_path = out_dir / f"scene_{idx:02d}.png"
-        img.save(img_path, format="PNG")
-        image_paths.append(img_path)
-
-    return image_paths
+    return clip_paths
